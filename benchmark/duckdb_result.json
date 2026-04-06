@@ -1,0 +1,6 @@
+{
+  "pipeline": "duckdb",
+  "wall_time_seconds": 4.100511874989024,
+  "peak_memory_mb": 12.15625,
+  "timestamp": "2026-04-06T18:17:45.979357"
+}

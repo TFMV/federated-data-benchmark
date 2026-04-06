@@ -1,0 +1,11 @@
+# Seed and counts configuration for dataset generation
+seed: 42
+counts:
+  users: 1000000
+  orders: 10000000
+  events: 200000000
+
+# Readable forms for reference (not used by parser):
+# users: 1_000_000
+# orders: 10_000_000
+# events: 200_000_000
