@@ -1,31 +1,14 @@
-import threading
-import time
-import psutil
-import os
+import resource
+import sys
 
 
-class MemoryMonitor:
-    def __init__(self, interval=0.01):
-        self.interval = interval
-        self.peak_mb = 0
-        self._running = False
+def get_peak_memory_mb() -> float:
+    """Returns peak RSS of the current process in MB.
 
-    def _sample(self):
-        process = psutil.Process(os.getpid())
-        while self._running:
-            rss = process.memory_info().rss / (1024 * 1024)
-            if rss > self.peak_mb:
-                self.peak_mb = rss
-            time.sleep(self.interval)
-
-    def start(self):
-        self._running = True
-        self._thread = threading.Thread(target=self._sample, daemon=True)
-        self._thread.start()
-
-    def stop(self):
-        self._running = False
-        self._thread.join()
-
-    def get_peak_mb(self):
-        return self.peak_mb
+    macOS reports ru_maxrss in bytes, Linux in KB.
+    """
+    ru = resource.getrusage(resource.RUSAGE_SELF)
+    if sys.platform == "darwin":
+        return ru.ru_maxrss / (1024 * 1024)
+    else:
+        return ru.ru_maxrss / 1024

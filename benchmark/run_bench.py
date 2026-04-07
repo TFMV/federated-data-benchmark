@@ -2,13 +2,13 @@ import os
 import sys
 import subprocess
 import json
+import time
 from dataclasses import asdict
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from benchmark.timer import Timer
-from benchmark.memory import MemoryMonitor
 from benchmark.metrics import BenchmarkResult, ResultsStore
 
 
@@ -30,24 +30,35 @@ def run_pipeline(pipeline_name: str, script_path: str) -> BenchmarkResult:
     print(f"{'='*60}")
 
     timer = Timer()
-    mem = MemoryMonitor(interval=0.01)
-
-    # Start measurement
     timer.start()
-    mem.start()
 
-    result = subprocess.run(
+    proc = subprocess.Popen(
         [sys.executable, script_path],
-        capture_output=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True
     )
 
-    # Stop measurement AFTER process exits
-    peak_mem = mem.get_peak_mb()
+    peak_mem = 0
+    try:
+        import psutil
+        p = psutil.Process(proc.pid)
+        while proc.poll() is None:
+            try:
+                mem = p.memory_info().rss / (1024 * 1024)
+                if mem > peak_mem:
+                    peak_mem = mem
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+            time.sleep(0.01)
+    except ImportError:
+        pass
+
+    stdout, stderr = proc.communicate()
     elapsed = timer.stop()
 
-    if result.returncode != 0:
-        print(f"STDERR:\n{result.stderr}")
+    if proc.returncode != 0:
+        print(f"STDERR:\n{stderr}")
         raise RuntimeError(f"Pipeline {pipeline_name} failed")
 
     print(f"Wall time: {elapsed:.3f}s")
